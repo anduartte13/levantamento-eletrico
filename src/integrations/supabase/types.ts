@@ -21,6 +21,7 @@ export type Database = {
           user_id: string
           valor: string | null
         }
+        ComputedFields: never
         Insert: {
           chave: string
           updated_at?: string
