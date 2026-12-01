@@ -3,10 +3,16 @@ import { ComplementosIncendio, CalcHidraulica, PecasHidraulica, ConexoesHidIso }
 
 const FIXACAO = [
   ["Chumbadores", ['Parabolt (chumbador) 1/4"', 'Parabolt (chumbador) 3/8"']],
-  ["Alvenaria / concreto", ["Bucha S6 com parafuso comum", "Bucha S6 com parafuso fly", "Bucha S8 com parafuso comum", "Bucha S8 com parafuso fly"]],
+  ["Alvenaria / concreto — bucha comum (expansão)", ["Bucha S6 com parafuso Philips 4,5x40mm", "Bucha S8 com parafuso Philips 5,0x50mm", "Bucha S10 com parafuso sextavado 6,0x60mm"]],
+  ["Drywall / gesso oco — bucha Fly (borboleta)", ["Bucha Fly 2 (drywall 12,5mm) com parafuso 4,0x30mm", "Bucha Fly 3 (drywall 2 chapas) com parafuso 4,5x40mm", "Bucha basculante (gesso) com parafuso 3/16\""]],
   ["Drywall", ["Parafuso drywall ponta agulha 3,5x25mm", "Parafuso drywall ponta agulha 3,5x35mm"]],
   ["Metálicos", ["Parafuso autobrocante sextavado 4,8x19mm", "Parafuso capetinha flangeado ponta broca 4,2x13mm", "Parafuso capetinha flangeado ponta broca 4,2x19mm"]],
 ];
+
+const DICAS_FIX = {
+  "Alvenaria / concreto — bucha comum (expansão)": "Para tijolo maciço e concreto: a bucha abre dentro do furo. S6 = broca 6mm (cargas leves), S8 = broca 8mm (eletrocalha, quadros), S10 = broca 10mm (cargas pesadas).",
+  "Drywall / gesso oco — bucha Fly (borboleta)": "Para parede oca: as aletas abrem atrás da chapa e travam. Não use bucha comum em drywall — ela gira e solta.",
+};
 
 const RISCOS = [
   { v: "leve", l: "Comercial / escritório (risco leve) — 16 m²/bico", m2: 16 },
@@ -55,6 +61,7 @@ function Fixacao({ onAdicionar, categoria = "Fixação e parafusos" }) {
       {FIXACAO.map(([g, itens]) => (
         <div key={g} style={{ marginBottom: 10 }}>
           <p style={{ fontSize: 12, fontWeight: 600, margin: "0 0 6px" }}>{g}</p>
+          {DICAS_FIX[g] && <p style={{ fontSize: 12, color: "var(--ink-soft)", margin: "0 0 6px" }}>{DICAS_FIX[g]}</p>}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {itens.map((n) => <button key={n} type="button" aria-pressed={nome === n} onClick={() => setNome(n)} style={btn(nome === n)}>{n}</button>)}
           </div>

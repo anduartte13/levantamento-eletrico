@@ -205,57 +205,140 @@ export function PecasHidraulica({ onAdicionar }) {
 const C30H = Math.cos(Math.PI / 6);
 const pj = ([x, y, z]) => [(x - y) * C30H, (x + y) * 0.5 - z];
 const linha = (pts) => pts.map((p) => pj(p).map((v) => v.toFixed(1)).join(",")).join(" ");
+const CORES_HID = { fria: "#c98b4a", cpvc: "#e6d3a3", ppr: "#6fae5a", esgN: "#f4f4f2", esgR: "#9aa0a6" };
+
+// segmentos: [pontos, espessura relativa (1 = normal, 0.6 = reduzido)]
 const TUBOS = {
-  j90: [[[-40, 0, 0], [0, 0, 0], [0, 40, 0]]],
-  j45: [[[-40, 0, 0], [0, 0, 0], [28, 28, 0]]],
-  te: [[[-40, 0, 0], [40, 0, 0]], [[0, 0, 0], [0, 40, 0]]],
-  jun: [[[-40, 0, 0], [40, 0, 0]], [[0, 0, 0], [26, 30, 0]]],
-  luva: [[[-40, 0, 0], [40, 0, 0]]],
-  red: [[[-40, 0, 0], [0, 0, 0]], [[0, 0, 0], [40, 0, 0]]],
-  cap: [[[-40, 0, 0], [10, 0, 0]]],
-  reg: [[[-40, 0, 0], [40, 0, 0]], [[0, 0, 0], [0, 0, 26]]],
+  j90: [[[[-40, 0, 0], [0, 0, 0], [0, 40, 0]], 1]],
+  j45: [[[[-40, 0, 0], [0, 0, 0], [28, 28, 0]], 1]],
+  c90: [[[[-40, 0, 0], [-14, 0, 0], [-4, 4, 0], [0, 14, 0], [0, 40, 0]], 1]],
+  c45: [[[[-40, 0, 0], [-8, 0, 0], [4, 4, 0], [28, 28, 0]], 1]],
+  te: [[[[-40, 0, 0], [40, 0, 0]], 1], [[[0, 0, 0], [0, 40, 0]], 1]],
+  ter: [[[[-40, 0, 0], [40, 0, 0]], 1], [[[0, 0, 0], [0, 40, 0]], 0.6]],
+  jun: [[[[-40, 0, 0], [40, 0, 0]], 1], [[[0, 0, 0], [26, 30, 0]], 1]],
+  junr: [[[[-40, 0, 0], [40, 0, 0]], 1], [[[0, 0, 0], [26, 30, 0]], 0.6]],
+  jund: [[[[-40, 0, 0], [40, 0, 0]], 1], [[[0, 0, 0], [26, 30, 0]], 1], [[[0, 0, 0], [-26, -30, 0]], 1]],
+  luva: [[[[-40, 0, 0], [40, 0, 0]], 1]],
+  red: [[[[-40, 0, 0], [0, 0, 0]], 1], [[[0, 0, 0], [40, 0, 0]], 0.6]],
+  cap: [[[[-40, 0, 0], [10, 0, 0]], 1]],
+  regG: [[[[-40, 0, 0], [40, 0, 0]], 1], [[[0, 0, 0], [0, 0, 26]], 0.5]],
+  regP: [[[[-40, 0, 0], [40, 0, 0]], 1], [[[0, 0, 0], [0, 0, 22]], 0.5]],
+  regE: [[[[-40, 0, 0], [40, 0, 0]], 1], [[[0, 0, 0], [0, 0, 14]], 0.4]],
+  ret: [[[[-40, 0, 0], [40, 0, 0]], 1]],
 };
-function DesenhoHid({ id }) {
-  if (id === "cx") {
+const BOLSAS = { j90: [[-40, 0, 0], [0, 40, 0]], j45: [[-40, 0, 0], [28, 28, 0]], c90: [[-40, 0, 0], [0, 40, 0]], c45: [[-40, 0, 0], [28, 28, 0]], te: [[-40, 0, 0], [40, 0, 0], [0, 40, 0]], ter: [[-40, 0, 0], [40, 0, 0]], jun: [[-40, 0, 0], [40, 0, 0], [26, 30, 0]], junr: [[-40, 0, 0], [40, 0, 0]], jund: [[-40, 0, 0], [40, 0, 0], [26, 30, 0], [-26, -30, 0]], luva: [[-40, 0, 0], [40, 0, 0]], red: [[-40, 0, 0]], cap: [[-40, 0, 0]], regG: [[-40, 0, 0], [40, 0, 0]], regP: [[-40, 0, 0], [40, 0, 0]], regE: [[-40, 0, 0], [40, 0, 0]], ret: [[-40, 0, 0], [40, 0, 0]] };
+
+function DesenhoHid({ id, sistema }) {
+  const cor = CORES_HID[sistema] || "#cfd6dd";
+  const tr = "#2b3238";
+  if (id === "cx" || id === "plg") {
+    const alt = id === "plg" ? 16 : 28;
     const t = (z) => linha([[-25, -25, z], [25, -25, z], [25, 25, z], [-25, 25, z], [-25, -25, z]]);
     return (
-      <svg viewBox="-55 -45 110 90" width="100%" height="70" aria-hidden="true">
-        <polygon points={linha([[25, -25, 0], [25, 25, 0], [25, 25, 28], [25, -25, 28]])} fill="#8e9aa6" stroke="#2b3238" strokeWidth="1.2" />
-        <polygon points={linha([[-25, 25, 0], [25, 25, 0], [25, 25, 28], [-25, 25, 28]])} fill="#b3bdc7" stroke="#2b3238" strokeWidth="1.2" />
-        <polygon points={t(28)} fill="#cfd6dd" stroke="#2b3238" strokeWidth="1.2" />
-        <polyline points={linha([[25, 0, 8], [48, 0, 8]])} stroke="#2b3238" strokeWidth="12" strokeLinecap="round" fill="none" />
-        <polyline points={linha([[25, 0, 8], [48, 0, 8]])} stroke="#b3bdc7" strokeWidth="9" strokeLinecap="round" fill="none" />
+      <svg viewBox="-55 -48 110 94" width="100%" height="70" aria-hidden="true">
+        <polygon points={linha([[25, -25, 0], [25, 25, 0], [25, 25, alt], [25, -25, alt]])} fill="#c9ccd0" stroke={tr} strokeWidth="1.2" />
+        <polygon points={linha([[-25, 25, 0], [25, 25, 0], [25, 25, alt], [-25, 25, alt]])} fill="#e4e6e8" stroke={tr} strokeWidth="1.2" />
+        <polygon points={t(alt)} fill="#f4f4f2" stroke={tr} strokeWidth="1.2" />
+        {id === "cx" && <>
+          <polygon points={linha([[-16, -16, alt], [16, -16, alt], [16, 16, alt], [-16, 16, alt]])} fill="#b8bcc1" stroke={tr} strokeWidth="1" />
+          {[-8, 0, 8].map((y) => <polyline key={y} points={linha([[-14, y, alt], [14, y, alt]])} stroke={tr} strokeWidth="1" fill="none" />)}
+          {[[-25, 0, 10, -42, 0, 10], [0, -25, 10, 0, -42, 10], [25, 0, 8, 46, 0, 8]].map(([a, b, c, d, e, f], k) => <g key={k}>
+            <polyline points={linha([[a, b, c], [d, e, f]])} stroke={tr} strokeWidth="11" strokeLinecap="round" fill="none" />
+            <polyline points={linha([[a, b, c], [d, e, f]])} stroke="#f4f4f2" strokeWidth="8" strokeLinecap="round" fill="none" />
+          </g>)}
+        </>}
       </svg>
     );
   }
-  const segs = TUBOS[id];
+  const segs = TUBOS[id] || [];
   return (
     <svg viewBox="-60 -40 120 80" width="100%" height="70" aria-hidden="true">
-      {segs.map((s, i) => {
-        const w = id === "red" && i === 1 ? 8 : 13;
+      {segs.map(([s, k], i) => {
+        const w = 12 * k;
         return <g key={i}>
-          <polyline points={linha(s)} stroke="#2b3238" strokeWidth={w + 3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <polyline points={linha(s)} stroke="#cfd6dd" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <polyline points={linha(s)} stroke={tr} strokeWidth={w + 3} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <polyline points={linha(s)} stroke={cor} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </g>;
       })}
-      {id === "reg" && <circle cx={pj([0, 0, 28])[0]} cy={pj([0, 0, 28])[1]} r="8" fill="#8e9aa6" stroke="#2b3238" strokeWidth="1.5" />}
-      {id === "cap" && <circle cx={pj([12, 0, 0])[0]} cy={pj([12, 0, 0])[1]} r="8" fill="#8e9aa6" stroke="#2b3238" strokeWidth="1.5" />}
+      {(BOLSAS[id] || []).map((pt, i) => { const [x, y] = pj(pt); return <circle key={i} cx={x} cy={y} r="8.5" fill={cor} stroke={tr} strokeWidth="1.4" />; })}
+      {id === "regG" && (() => { const [x, y] = pj([0, 0, 28]); return <ellipse cx={x} cy={y} rx="11" ry="5" fill="#d23b3b" stroke={tr} strokeWidth="1.3" />; })()}
+      {id === "regP" && (() => { const [x, y] = pj([0, 0, 24]); return <rect x={x - 9} y={y - 4} width="18" height="7" rx="2" fill="#c0c4c8" stroke={tr} strokeWidth="1.3" />; })()}
+      {id === "regE" && (() => { const [x, y] = pj([0, 0, 16]); return <rect x={x} y={y - 3} width="22" height="5" rx="2" fill="#2d6fd2" stroke={tr} strokeWidth="1.2" />; })()}
+      {id === "ret" && (() => { const [x, y] = pj([0, 0, 0]); return <><circle cx={x} cy={y} r="11" fill="#c0c4c8" stroke={tr} strokeWidth="1.4" /><polygon points={`${x - 5},${y - 5} ${x + 6},${y} ${x - 5},${y + 5}`} fill={tr} /></>; })()}
+      {id === "cap" && (() => { const [x, y] = pj([12, 0, 0]); return <circle cx={x} cy={y} r="9" fill={cor} stroke={tr} strokeWidth="1.5" />; })()}
     </svg>
   );
 }
 
+// esgoto: só em esgoto · agua: só em água · reducao: pede bitola menor
 const CONEX_HID = [
   { id: "j90", curto: "Joelho 90°", nome: "Joelho 90°" },
   { id: "j45", curto: "Joelho 45°", nome: "Joelho 45°" },
+  { id: "c90", curto: "Curva longa 90°", nome: "Curva longa 90°" },
+  { id: "c45", curto: "Curva longa 45°", nome: "Curva longa 45°" },
   { id: "te", curto: "Tê 90°", nome: "Tê 90°" },
+  { id: "ter", curto: "Tê de redução", nome: "Tê de redução", reducao: true },
   { id: "jun", curto: "Junção 45°", nome: "Junção simples 45°", esgoto: true },
+  { id: "junr", curto: "Junção 45° redução", nome: "Junção 45° de redução", esgoto: true, reducao: true },
+  { id: "jund", curto: "Junção dupla 45°", nome: "Junção dupla 45°", esgoto: true },
   { id: "luva", curto: "Luva", nome: "Luva" },
   { id: "red", curto: "Redução", nome: "Redução", reducao: true },
   { id: "cap", curto: "Cap / tampão", nome: "Cap" },
-  { id: "reg", curto: "Registro", nome: "Registro de gaveta bruto", agua: true },
-  { id: "cx", curto: "Caixa sifonada", nome: "Caixa sifonada", caixa: true },
+  { id: "regG", curto: "Registro gaveta", nome: "Registro de gaveta", agua: true, acab: true },
+  { id: "regP", curto: "Registro pressão", nome: "Registro de pressão", agua: true, acab: true },
+  { id: "regE", curto: "Registro esfera", nome: "Registro de esfera", agua: true, esfera: true },
+  { id: "ret", curto: "Válvula retenção", nome: "Válvula de retenção", agua: true, retencao: true },
+  { id: "cx", curto: "Caixa sifonada", nome: "Caixa sifonada", caixa: true, esgoto: true },
+  { id: "plg", curto: "Prolongador", nome: "Prolongador para caixa sifonada", prolong: true, esgoto: true },
 ];
-const CAIXAS = ["100x100x50mm", "150x150x50mm", "150x185x75mm", "250x172x50mm"];
+const CAIXAS = [
+  { v: "100x100x50mm", l: "100x100x50mm — 3 entradas (lavabo)", grelha: "100mm" },
+  { v: "150x150x50mm", l: "150x150x50mm — 7 entradas, saída 50mm", grelha: "150mm" },
+  { v: "150x185x75mm", l: "150x185x75mm — 7 entradas, saída 75mm", grelha: "150mm" },
+  { v: "250x172x50mm", l: "250x172x50mm — alta vazão", grelha: "250mm" },
+];
+const GRELHAS = ["Grelha redonda branca", "Grelha quadrada branca", "Grelha quadrada inox", "Tampa cega (fechada)", "Sem grelha"];
+const ESFERAS = ["PVC soldável", "PVC roscável", "Metal (latão) roscável"];
+const RETENCAO = ["horizontal (portinhola)", "vertical com mola"];
+const ACABS = ["Somente base bruta", "Com acabamento cromado"];
+// conexões com bolsa por peça no esgoto (anéis de borracha)
+const ANEIS = { j90: 2, j45: 2, c90: 2, c45: 2, te: 3, ter: 3, jun: 3, junr: 3, jund: 4, luva: 2, red: 1, cap: 1 };
+
+export function nomesConexaoHid({ sistema, peca, bitola, saida, qtd = 1, caixa, grelha, opcao }) {
+  const s = SISTEMAS_HID[sistema]; const p = CONEX_HID.find((x) => x.id === peca);
+  if (!s || !p) return [];
+  const n = Math.max(1, Number(qtd) || 1);
+  const linhaNome = s.tubo.replace("Tubo ", "");
+  const catReg = "Registros, metais e caixas";
+  const out = [];
+  if (p.caixa) {
+    const c = CAIXAS.find((x) => x.v === caixa) || CAIXAS[1];
+    out.push({ nome: `Caixa sifonada ${c.v} Tigre`, quantidade: n, unidade: "un", categoria: catReg });
+    if (grelha && grelha !== "Sem grelha") {
+      out.push({ nome: `${grelha} ${c.grelha}`, quantidade: n, unidade: "un", categoria: catReg });
+      out.push({ nome: `Porta-grelha ${c.grelha}`, quantidade: n, unidade: "un", categoria: catReg });
+    }
+    return out;
+  }
+  if (p.prolong) {
+    const c = CAIXAS.find((x) => x.v === caixa) || CAIXAS[1];
+    out.push({ nome: `Prolongador ${opcao || "10cm"} para caixa sifonada ${c.grelha} Tigre`, quantidade: n, unidade: "un", categoria: catReg });
+    return out;
+  }
+  let nome;
+  if (p.reducao) {
+    if (!saida) return [];
+    const base = p.id === "red" ? (s.esgoto ? "Redução excêntrica" : "Bucha de redução") : p.nome;
+    nome = `${base} ${bitola} x ${saida} (${linhaNome})`;
+  } else if (p.esfera) nome = `Registro de esfera ${opcao || ESFERAS[0]} ${bitola}`;
+  else if (p.retencao) nome = `Válvula de retenção ${opcao || RETENCAO[0]} ${bitola}`;
+  else if (p.acab) nome = `${p.nome} base ${bitola}`;
+  else nome = `${p.nome} ${bitola} (${linhaNome})`;
+  out.push({ nome, quantidade: n, unidade: "un", categoria: p.agua ? catReg : s.cat });
+  if (p.acab && opcao === ACABS[1]) out.push({ nome: `Acabamento cromado para ${p.nome.toLowerCase()}`, quantidade: n, unidade: "un", categoria: catReg });
+  if (s.esgoto && ANEIS[p.id]) out.push({ nome: `Anel de borracha esgoto ${bitola}`, quantidade: n * ANEIS[p.id], unidade: "un", categoria: s.cat });
+  return out;
+}
 
 export function ConexoesHidIso({ onAdicionar }) {
   const [sistema, setSistema] = useState("fria");
@@ -263,48 +346,61 @@ export function ConexoesHidIso({ onAdicionar }) {
   const [saida, setSaida] = useState("");
   const [peca, setPeca] = useState("j90");
   const [qtd, setQtd] = useState("1");
+  const [caixa, setCaixa] = useState(CAIXAS[1].v);
+  const [grelha, setGrelha] = useState(GRELHAS[0]);
+  const [opcao, setOpcao] = useState("");
   const s = SISTEMAS_HID[sistema];
-  const p = CONEX_HID.find((x) => x.id === peca);
+  const pecas = CONEX_HID.filter((x) => !(x.esgoto && !s.esgoto) && !(x.agua && s.esgoto));
+  const p = pecas.find((x) => x.id === peca) || pecas[0];
   const menores = s.bitolas.filter((b) => parseInt(b) < parseInt(bitola));
   const saidaOk = menores.includes(saida) ? saida : menores[menores.length - 1] || "";
-  const linhaNome = s.tubo.replace("Tubo ", "");
-  const pecas = CONEX_HID.filter((x) => !(x.esgoto && !s.esgoto) && !(x.agua && s.esgoto));
+  const opcoes = p.acab ? ACABS : p.esfera ? ESFERAS : p.retencao ? RETENCAO : p.prolong ? ["10cm", "20cm"] : null;
+  const opcaoOk = opcoes ? (opcoes.includes(opcao) ? opcao : opcoes[0]) : "";
   const add = () => {
-    const n = Math.max(1, Number(qtd) || 1);
-    let nome;
-    if (p.caixa) nome = `Caixa sifonada ${bitola} Tigre`;
-    else if (p.reducao) { if (!saidaOk) return; nome = `${s.esgoto ? "Redução excêntrica" : "Bucha de redução"} ${bitola} x ${saidaOk} (${linhaNome})`; }
-    else nome = `${p.nome} ${bitola} (${linhaNome})`;
-    const cat = p.caixa || p.agua ? "Registros, metais e caixas" : s.cat;
-    const lista = [{ nome, quantidade: n, unidade: "un", categoria: cat }];
-    if (s.esgoto && !p.caixa) lista.push({ nome: `Anel de borracha esgoto ${bitola}`, quantidade: n * (peca === "jun" || peca === "te" ? 3 : peca === "cap" ? 1 : 2), unidade: "un", categoria: s.cat });
-    onAdicionar(lista);
+    const lista = nomesConexaoHid({ sistema, peca: p.id, bitola, saida: saidaOk, qtd, caixa, grelha, opcao: opcaoOk });
+    if (lista.length) onAdicionar(lista);
   };
   const sel = { padding: 8, fontSize: 14, minHeight: 40 };
+  const usaCaixa = p.caixa || p.prolong;
   return (
     <Modulo cor="var(--blue)" titulo="Conexões em vista isométrica (Tigre)" sub="Toque no desenho da peça, escolha a bitola e adicione.">
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
         <select aria-label="Sistema" style={sel} value={sistema} onChange={(e) => { setSistema(e.target.value); setBitola(SISTEMAS_HID[e.target.value].bitolas[1]); }}>
           {Object.entries(SISTEMAS_HID).map(([k, v]) => <option key={k} value={k}>{v.l}</option>)}
         </select>
-        <select aria-label={p.caixa ? "Medida da caixa" : p.reducao ? "Bitola maior" : "Bitola"} style={sel} value={p.caixa ? (CAIXAS.includes(bitola) ? bitola : "") : bitola} onChange={(e) => setBitola(e.target.value)}>
-          {p.caixa && !CAIXAS.includes(bitola) && <option value="">Medida da caixa</option>}
-          {(p.caixa ? CAIXAS : s.bitolas).map((b) => <option key={b}>{b}</option>)}
-        </select>
+        {usaCaixa ? (
+          <select aria-label="Modelo da caixa" style={sel} value={caixa} onChange={(e) => setCaixa(e.target.value)}>
+            {CAIXAS.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}
+          </select>
+        ) : (
+          <select aria-label={p.reducao ? "Bitola maior" : "Bitola"} style={sel} value={bitola} onChange={(e) => setBitola(e.target.value)}>
+            {s.bitolas.map((b) => <option key={b}>{b}</option>)}
+          </select>
+        )}
         {p.reducao && (
           <select aria-label="Bitola menor" style={sel} value={saidaOk} onChange={(e) => setSaida(e.target.value)}>
             {!menores.length && <option value="">—</option>}
             {menores.map((b) => <option key={b}>{b}</option>)}
           </select>
         )}
+        {p.caixa && (
+          <select aria-label="Grelha" style={sel} value={grelha} onChange={(e) => setGrelha(e.target.value)}>
+            {GRELHAS.map((g) => <option key={g}>{g}</option>)}
+          </select>
+        )}
+        {opcoes && (
+          <select aria-label="Tipo" style={sel} value={opcaoOk} onChange={(e) => setOpcao(e.target.value)}>
+            {opcoes.map((o) => <option key={o}>{o}</option>)}
+          </select>
+        )}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: 10, marginBottom: 12 }}>
         {pecas.map((x) => {
-          const ativo = peca === x.id;
+          const ativo = p.id === x.id;
           return (
-            <button key={x.id} type="button" aria-pressed={ativo} onClick={() => { setPeca(x.id); if (x.caixa) setBitola(CAIXAS[1]); else if (!s.bitolas.includes(bitola)) setBitola(s.bitolas[1]); }}
+            <button key={x.id} type="button" aria-pressed={ativo} onClick={() => { setPeca(x.id); setOpcao(""); }}
               style={{ background: ativo ? "rgba(0,120,215,0.10)" : "transparent", color: "inherit", border: ativo ? "2px solid var(--blue)" : "1px solid var(--rule)", borderRadius: 8, padding: 8, fontSize: 12, fontWeight: ativo ? 700 : 500, minHeight: 104, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-              <DesenhoHid id={x.id} />{x.curto}
+              <DesenhoHid id={x.id} sistema={sistema} />{x.curto}
             </button>
           );
         })}
