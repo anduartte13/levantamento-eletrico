@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - App data stays in localStorage and is mirrored per user to the `dados_usuario` table via src/lib/nuvem-sync.js — keeps the original component untouched while syncing across devices.
+- Each discipline's calculator lives in its own component (e.g. src/components/CalcGas.jsx) and is wired in CalcExtras.jsx — keeps the 1800-line main component from growing.
