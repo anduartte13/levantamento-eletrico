@@ -18,13 +18,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Organize categorias, calcule cabos, eletrodutos e tomadas e acompanhe o que já foi adquirido na obra.",
+          "Organize obras e pavimentos e levante materiais de elétrica, hidráulica, incêndio e gás com o EletroHidro.",
       },
-      { property: "og:title", content: "Levantamento de Material Elétrico" },
+      { property: "og:title", content: "EletroHidro | Levantamento de materiais" },
       {
         property: "og:description",
         content:
-          "Lista de materiais elétricos com calculadora de cabos, infraestrutura e tomadas para obras.",
+          "Calcule e organize materiais de elétrica, hidráulica, incêndio e gás por obra, setor e pavimento.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

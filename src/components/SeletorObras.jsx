@@ -1,9 +1,13 @@
 import { useState, useRef } from "react";
 import { Plus, Copy, Trash2, Layers, Pencil, MoreVertical, LogOut } from "lucide-react";
 import { listarObras, obraAtual, selecionarObra, criarObra, duplicarObra, excluirObra, listarSetores, criarSetor, renomearSetor } from "@/lib/local-storage-api";
+import { Button } from "@/components/ui/button";
+import DuplicadorPavimentos from "./DuplicadorPavimentos";
 
 export default function SeletorObras({ atual, onTrocar, status, email, onSair }) {
   const [obras, setObras] = useState(() => listarObras());
+  const [duplicando, setDuplicando] = useState(false);
+  const [aviso, setAviso] = useState("");
   const menuRef = useRef(null);
   const recarregar = () => setObras(listarObras());
   const fechar = () => { if (menuRef.current) menuRef.current.open = false; };
@@ -34,6 +38,7 @@ export default function SeletorObras({ atual, onTrocar, status, email, onSair })
           {email && <div style={{ padding: "10px 14px", color: "#9AA0A4", fontSize: 12, borderBottom: "1px solid #4A4F54", wordBreak: "break-all" }}>{email}</div>}
           <button style={item} onClick={acao(() => trocar(criarObra("")))}><Plus size={16} aria-hidden="true" /> Nova obra</button>
           <button style={item} onClick={acao(() => trocar(duplicarObra(atual)))}><Copy size={16} aria-hidden="true" /> Duplicar obra</button>
+          <Button variant="ghost" style={item} className="rounded-none" onClick={acao(() => { setAviso(""); setDuplicando(true); })}><Layers size={16} aria-hidden="true" /> Duplicar pavimento / setor</Button>
           <button style={item} onClick={acao(() => {
             const nome = window.prompt("Nome do setor ou projeto (ex.: Bloco A, Subsolo, Cozinha):");
             if (nome && nome.trim()) trocar(criarSetor(atual, nome.trim()));
@@ -58,6 +63,12 @@ export default function SeletorObras({ atual, onTrocar, status, email, onSair })
           {onSair && <button style={{ ...item, borderTop: "1px solid #4A4F54" }} onClick={acao(onSair)}><LogOut size={16} aria-hidden="true" /> Sair</button>}
         </div>
       </details>
+      {aviso && <p role="status" className="w-full rounded border border-border bg-background p-2 text-sm text-foreground">{aviso}</p>}
+      {duplicando && atualObj && <DuplicadorPavimentos origem={atualObj} onFechar={() => setDuplicando(false)} onConcluir={(novos) => {
+        recarregar();
+        setDuplicando(false);
+        setAviso(`${novos.length} ${novos.length === 1 ? "pavimento criado" : "pavimentos criados"}. O setor original foi preservado.`);
+      }} />}
     </div>
   );
 }

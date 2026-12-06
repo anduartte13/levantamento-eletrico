@@ -69,6 +69,57 @@ export function renomearSetor(id, nomeSetor) {
   salvarLista(lerLista().map((o) => (o.id === id ? { ...o, setor: nomeSetor } : o)));
 }
 
+// Replica o conteúdo sem transformar o setor original nem multiplicar suas quantidades.
+export function duplicarPavimentos(origem, { quantidade, inicio, prefixo, copiarAdquiridos = false }) {
+  const s = ls();
+  if (!s) throw new Error("O armazenamento deste aparelho não está disponível.");
+  if (!Number.isSafeInteger(quantidade) || quantidade < 1 || quantidade > 100)
+    throw new Error("Informe de 1 a 100 cópias por vez.");
+  if (!Number.isSafeInteger(inicio) || inicio < 1 || !Number.isSafeInteger(inicio + quantidade - 1))
+    throw new Error("Informe um número inicial válido.");
+  const nomeBase = prefixo.trim();
+  if (!nomeBase) throw new Error("Informe o nome dos novos pavimentos.");
+  const lista = listarObras();
+  const fonte = lista.find((o) => o.id === origem);
+  if (!fonte) throw new Error("O setor de origem não foi encontrado.");
+  const pai = fonte.pai || fonte.id;
+  const nomes = new Set(lista.filter((o) => o.pai === pai).map((o) => o.setor.trim().toLocaleLowerCase("pt-BR")));
+  const novos = Array.from({ length: quantidade }, (_, i) => ({
+    id: window.crypto.randomUUID(), pai, setor: `${nomeBase} ${inicio + i}`,
+  }));
+  for (const novo of novos) {
+    if (nomes.has(novo.setor.toLocaleLowerCase("pt-BR")))
+      throw new Error(`Já existe o setor "${novo.setor}". Altere o nome ou a numeração.`);
+  }
+  const dados = chavesDaObra(origem).map((k) => [origem === "padrao" ? k : k.slice(`obra:${origem}:`.length), s.getItem(k)]);
+  const escritas = [];
+  for (const novo of novos) {
+    for (const [base, original] of dados) {
+      if (original === null) continue;
+      let valor = original;
+      if (!copiarAdquiridos && base === "levantamento:statusAdquiridoCalc") valor = "{}";
+      if (!copiarAdquiridos && base === "levantamento:itens") {
+        valor = JSON.stringify(JSON.parse(original).map((item) => ({ ...item, adquirido: false })));
+      }
+      escritas.push([chaveReal(novo.id, base), valor]);
+    }
+  }
+  const listaAnterior = s.getItem(LISTA);
+  const listaNova = JSON.stringify([...lerLista(), ...novos]);
+  try {
+    for (const [k, v] of escritas) s.setItem(k, v);
+    s.setItem(LISTA, listaNova);
+  } catch {
+    for (const [k] of escritas) s.removeItem(k);
+    if (listaAnterior === null) s.removeItem(LISTA);
+    else s.setItem(LISTA, listaAnterior);
+    throw new Error("Não há espaço para salvar as cópias neste aparelho. Nenhum pavimento foi criado.");
+  }
+  for (const [k, v] of escritas) marcar(k, v);
+  marcar(LISTA, listaNova);
+  return novos;
+}
+
 function chavesDaObra(id) {
   const s = ls();
   const out = [];

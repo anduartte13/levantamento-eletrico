@@ -5,10 +5,10 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Nova senha — Levantamento Elétrico" },
-      { name: "description", content: "Crie uma nova senha para sua conta do Levantamento Elétrico." },
-      { property: "og:title", content: "Nova senha — Levantamento Elétrico" },
-      { property: "og:description", content: "Crie uma nova senha para sua conta." },
+      { title: "Nova senha — EletroHidro" },
+      { name: "description", content: "Crie uma nova senha para sua conta do EletroHidro." },
+      { property: "og:title", content: "Nova senha — EletroHidro" },
+      { property: "og:description", content: "Recupere o acesso à sua conta do EletroHidro com uma nova senha." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
