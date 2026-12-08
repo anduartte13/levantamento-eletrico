@@ -4,7 +4,10 @@ import { storage, listarSetores, obraAtual, lerDoSetor } from "@/lib/local-stora
 import { somarKitAoLevantamento } from "@/lib/kits-ambientes";
 import CalcExtras, { Cabecalho } from "./CalcExtras";
 import DerivacoesIso from "./DerivacoesIso";
-import { compararItens, qtdCompra, OPCOES_PERDA, gerarPDF, gerarExcel } from "@/lib/exportar";
+import { compararItens, OPCOES_PERDA, gerarPDF, gerarExcel } from "@/lib/exportar";
+import { textoCompra } from "@/lib/compra-comercial";
+import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
 import {
   Plus,
   Trash2,
@@ -455,6 +458,8 @@ export default function LevantamentoEletrico() {
   const [soPendentes, setSoPendentes] = useState(false);
   const [escopoImpressao, setEscopoImpressao] = useState("setor");
   const [perda, setPerda] = useState(0);
+  const [comercial, setComercial] = useState(false);
+  const [caixaFixadores, setCaixaFixadores] = useState(100);
   const [mostrarRegras, setMostrarRegras] = useState(false);
   const [formCircuito, setFormCircuito] = useState({ tipo: "mono", bitola: "2,5", finalidade: "forca", cabosPorFase: "1" });
   const [formInfra, setFormInfra] = useState({ tipo: "eletroduto", dimensao: '3/4"', barraRoscada: "nao" });
@@ -1683,12 +1688,21 @@ export default function LevantamentoEletrico() {
                     {OPCOES_PERDA.map((p) => <option key={p} value={p}>{p === 0 ? "Nenhum (0%)" : `${p}%`}</option>)}
                   </select>
                 </label>
-                <button onClick={() => gerarPDF({ obra, subtitulo, grupos: visiveis, perda })} style={{ background: "var(--yellow)", color: "var(--ink)", border: "none", borderRadius: 3, padding: "9px 14px", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={comercial} onCheckedChange={setComercial} aria-label="Arredondamento comercial" />
+                  Arredondamento comercial
+                </label>
+                {comercial && <label className="flex items-center gap-2 text-sm">Caixa de fixadores
+                  <select aria-label="Caixa de fixadores" value={caixaFixadores} onChange={(e) => setCaixaFixadores(Number(e.target.value))} className="rounded border border-input bg-background p-2 text-foreground">
+                    <option value={50}>50 un</option><option value={100}>100 un</option>
+                  </select>
+                </label>}
+                <Button onClick={() => gerarPDF({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores })}>
                   <Printer size={16} /> Baixar PDF
-                </button>
-                <button onClick={() => gerarExcel({ obra, subtitulo, grupos: visiveis, perda })} style={{ background: "#1D6F42", color: "#F5F5F2", border: "none", borderRadius: 3, padding: "9px 14px", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                </Button>
+                <Button variant="outline" onClick={() => gerarExcel({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores })}>
                   <Download size={16} /> Baixar Excel
-                </button>
+                </Button>
               </div>
               <div style={{ background: "white", border: "1px solid #ddd", padding: 20 }}>
                 <h2 style={{ margin: "0 0 2px", fontSize: 18 }}>{obra || "Levantamento de material elétrico"}</h2>
@@ -1699,17 +1713,24 @@ export default function LevantamentoEletrico() {
                 {visiveis.map((g) => (
                   <div key={g.titulo} style={{ marginBottom: 16, breakInside: "avoid" }}>
                     <div style={{ fontWeight: 600, fontSize: 14, borderBottom: "1px solid #333", paddingBottom: 3, marginBottom: 4 }}>{g.titulo}</div>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                    <div className="overflow-x-auto">
+                    <table className="w-full min-w-[460px] border-collapse text-sm">
+                      <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
+                        <th className="py-2" aria-label="Status" /><th className="py-2">Descrição</th>
+                        <th className="px-2 py-2 text-right">Qtd medida</th><th className="py-2 text-right">Qtd compra{comercial ? " / Embalagem" : ""}</th>
+                      </tr></thead>
                       <tbody>
                         {g.itens.map((i, idx) => (
                           <tr key={idx} style={{ borderBottom: "1px solid #eee" }}>
                             <td style={{ padding: "4px 0", width: 22 }}>{i.adquirido ? "☑" : "☐"}</td>
                             <td style={{ padding: "4px 0" }}>{i.nome}</td>
-                            <td style={{ padding: "4px 0", textAlign: "right", whiteSpace: "nowrap" }}>{String(qtdCompra(i, perda)).replace(".", ",")} {i.unidade}{perda > 0 && i.unidade === "m" ? ` (${String(i.quantidade).replace(".", ",")} + ${perda}%)` : ""}</td>
+                            <td className="px-2 py-1 text-right whitespace-nowrap">{String(i.quantidade).replace(".", ",")} {i.unidade}</td>
+                            <td className="py-1 text-right min-w-32">{textoCompra(i, perda, comercial, caixaFixadores)}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
+                    </div>
                   </div>
                 ))}
               </div>

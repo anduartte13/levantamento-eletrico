@@ -1,4 +1,5 @@
 // Ordenação, margem de perda e exportações (PDF / Excel)
+import { calcularCompra } from "./compra-comercial.js";
 
 const RE_CABO = /^Cabo flexível\s+([\d.,]+)mm²\s+—\s+(.+)$/i;
 
@@ -46,14 +47,13 @@ export const OPCOES_PERDA = [0, 3, 5, 10];
 
 // Perda aplica-se a itens medidos em metros (cabos, eletrodutos, calhas, tubos)
 export function qtdCompra(item, perda) {
-  if (!perda || item.unidade !== "m") return item.quantidade;
-  return Math.ceil(item.quantidade * (1 + perda / 100));
+  return calcularCompra(item, perda).quantidade;
 }
 
 const fmt = (n) => String(n).replace(".", ",");
 const nomeArquivo = (obra, ext) => `${(obra || "levantamento").replace(/[^\w\-]+/g, "-")}.${ext}`;
 
-export async function gerarPDF({ obra, subtitulo, grupos, perda }) {
+export async function gerarPDF({ obra, subtitulo, grupos, perda, comercial = false, caixaFixadores = 100 }) {
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
   const doc = new jsPDF();
@@ -67,8 +67,11 @@ export async function gerarPDF({ obra, subtitulo, grupos, perda }) {
   for (const g of grupos) {
     autoTable(doc, {
       startY: y,
-      head: [[{ content: g.titulo, colSpan: 5 }], ["", "Descrição", "Qtd medida", "Qtd compra", "Un"]],
-      body: g.itens.map((i) => [i.adquirido ? "OK" : "", i.nome, fmt(i.quantidade), fmt(qtdCompra(i, perda)), i.unidade]),
+      head: [[{ content: g.titulo, colSpan: comercial ? 6 : 5 }], ["", "Descrição", "Qtd medida", "Qtd compra", "Un", ...(comercial ? ["Embalagem"] : [])]],
+      body: g.itens.map((i) => {
+        const compra = calcularCompra(i, perda, comercial, caixaFixadores);
+        return [i.adquirido ? "OK" : "", i.nome, fmt(i.quantidade), fmt(compra.quantidade), i.unidade, ...(comercial ? [compra.embalagem] : [])];
+      }),
       styles: { fontSize: 8 },
       headStyles: { fillColor: [28, 31, 34] },
       columnStyles: { 0: { cellWidth: 10 }, 2: { halign: "right" }, 3: { halign: "right" }, 4: { cellWidth: 12 } },
@@ -79,21 +82,23 @@ export async function gerarPDF({ obra, subtitulo, grupos, perda }) {
   doc.save(nomeArquivo(obra, "pdf"));
 }
 
-export async function gerarExcel({ obra, subtitulo, grupos, perda }) {
+export async function gerarExcel({ obra, subtitulo, grupos, perda, comercial = false, caixaFixadores = 100 }) {
   const XLSX = await import("xlsx");
   const linhas = [
     ["Eletron Watts Construções"],
     [obra || "Levantamento de materiais"],
     [`${subtitulo} · ${new Date().toLocaleDateString("pt-BR")} · Perda ${perda}%`],
     [],
-    ["Item", "Descrição", "Qtd medida", "Qtd compra", "Unidade", "Categoria", "Status"],
+    ["Item", "Descrição", "Qtd medida", "Qtd compra", "Unidade", "Categoria", "Status", ...(comercial ? ["Embalagem"] : [])],
   ];
   let n = 1;
   for (const g of grupos)
-    for (const i of g.itens)
-      linhas.push([n++, i.nome, i.quantidade, qtdCompra(i, perda), i.unidade, g.titulo, i.adquirido ? "Comprado" : "Pendente"]);
+    for (const i of g.itens) {
+      const compra = calcularCompra(i, perda, comercial, caixaFixadores);
+      linhas.push([n++, i.nome, i.quantidade, compra.quantidade, i.unidade, g.titulo, i.adquirido ? "Comprado" : "Pendente", ...(comercial ? [compra.embalagem] : [])]);
+    }
   const ws = XLSX.utils.aoa_to_sheet(linhas);
-  ws["!cols"] = [{ wch: 6 }, { wch: 55 }, { wch: 11 }, { wch: 11 }, { wch: 8 }, { wch: 28 }, { wch: 10 }];
+  ws["!cols"] = [{ wch: 6 }, { wch: 55 }, { wch: 11 }, { wch: 11 }, { wch: 8 }, { wch: 28 }, { wch: 10 }, ...(comercial ? [{ wch: 32 }] : [])];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Levantamento");
   XLSX.writeFile(wb, nomeArquivo(obra, "xlsx"));
