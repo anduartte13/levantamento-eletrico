@@ -46,4 +46,14 @@ describe('Kits rápidos por ambiente', () => {
       expect(itens.some((i) => /Cabo flexível|Disjuntor/.test(i.nome))).toBe(false);
     }
   });
+  test('lançar o mesmo banheiro duas vezes soma caixas e fixação sem novas linhas', () => {
+    let id = 0;
+    const criarId = () => String(++id);
+    const materiais = prepararKit(kit('banheiro'), 2);
+    const primeira = somarKitAoLevantamento([], materiais, criarId);
+    const segunda = somarKitAoLevantamento(primeira, materiais, criarId);
+    expect(segunda).toHaveLength(primeira.length);
+    expect(qtd(segunda, 'Caixa sifonada Tigre 150x150x50mm')).toBe(4);
+    expect(qtd(segunda, 'Bucha S6 com parafuso Philips 4,5x40mm')).toBe(56);
+  });
 });

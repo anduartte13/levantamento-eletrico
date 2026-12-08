@@ -149,3 +149,21 @@
     outline-offset: 2px;
   }
 }
+
+.kits-ambientes { color: var(--ink, var(--foreground)); }
+.kits-titulo { color: var(--blue, var(--primary)); }
+.kits-legenda { color: var(--ink-soft, var(--muted-foreground)); }
+.kits-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem 5rem;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule, var(--border));
+}
+.kits-colunas { color: var(--ink-soft, var(--muted-foreground)); }
+@media (max-width: 480px) {
+  .kits-linha { grid-template-columns: minmax(0, 1fr) 4.5rem 3.5rem; gap: 8px; }
+  .kits-colunas { font-size: 11px; }
+  .kits-ambientes input, .kits-ambientes select { font-size: 16px; }
+}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import logoAsset from "@/assets/logo-watts.jpg.asset.json";
 import { storage, listarSetores, obraAtual, lerDoSetor } from "@/lib/local-storage-api";
+import { somarKitAoLevantamento } from "@/lib/kits-ambientes";
 import CalcExtras, { Cabecalho } from "./CalcExtras";
 import DerivacoesIso from "./DerivacoesIso";
 import { compararItens, qtdCompra, OPCOES_PERDA, gerarPDF, gerarExcel } from "@/lib/exportar";
@@ -1121,7 +1122,7 @@ export default function LevantamentoEletrico() {
         )}
 
         {visao === "calculadora" && (
-          <CalcExtras disciplina={disciplina} itensSalvos={itensManual} onRemover={(rid) => setItensManual((prev) => prev.filter((i) => i.ramalId !== rid))} onAdicionar={(lista) => setItensManual((prev) => [...prev, ...lista.filter((i) => i.quantidade > 0).map((i) => ({ ...i, id: uid(), adquirido: false }))])} />
+          <CalcExtras disciplina={disciplina} itensSalvos={itensManual} onAdicionarKit={(lista) => setItensManual((prev) => somarKitAoLevantamento(prev, lista, uid))} onRemover={(rid) => setItensManual((prev) => prev.filter((i) => i.ramalId !== rid))} onAdicionar={(lista) => setItensManual((prev) => [...prev, ...lista.filter((i) => i.quantidade > 0).map((i) => ({ ...i, id: uid(), adquirido: false }))])} />
         )}
         {visao === "calculadora" && disciplina === "eletrica" && (
           <div>

@@ -1,4 +1,5 @@
 import CalcGas from "./CalcGas.jsx";
+import KitsAmbientes from "./KitsAmbientes.jsx";
 import { useState } from "react";
 import { ComplementosIncendio, CalcHidraulica, PecasHidraulica, ConexoesHidIso } from "./CalcIncHid.jsx";
 
@@ -210,10 +211,10 @@ function Grooved({ onAdicionar, itensSalvos, onRemover }) {
   );
 }
 
-export default function CalcExtras({ disciplina, onAdicionar, itensSalvos, onRemover }) {
+export default function CalcExtras({ disciplina, onAdicionar, onAdicionarKit, itensSalvos, onRemover }) {
   const [aviso, setAviso] = useState("");
   const add = (lista) => { onAdicionar(lista); setAviso(`${lista.length} materiais adicionados. Veja na aba Itens.`); setTimeout(() => setAviso(""), 4000); };
-  const msg = <p role="status" aria-live="polite" style={{ fontSize: 13, color: "var(--blue)", fontWeight: 600, minHeight: 18 }}>{aviso}</p>;
+  const msg = <><KitsAmbientes onAdicionar={onAdicionarKit} /><p role="status" aria-live="polite" style={{ fontSize: 13, color: "var(--blue)", fontWeight: 600, minHeight: 18 }}>{aviso}</p></>;
   if (disciplina === "eletrica") return <>{msg}<Fixacao onAdicionar={add} /></>;
   if (disciplina === "incendio") return (<>{msg}<Sprinklers onAdicionar={add} itensSalvos={itensSalvos} onRemover={onRemover} /><Grooved onAdicionar={add} itensSalvos={itensSalvos} onRemover={onRemover} /><Fixacao onAdicionar={add} categoria="Tubos e conexões ranhuradas (Glover)" /><ComplementosIncendio onAdicionar={add} /></>);
   if (disciplina === "hidraulica") return (<>{msg}<CalcHidraulica onAdicionar={add} itensSalvos={itensSalvos} onRemover={onRemover} /><ConexoesHidIso onAdicionar={add} /><PecasHidraulica onAdicionar={add} /></>);

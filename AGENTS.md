@@ -11,4 +11,5 @@
 
 - App data stays in localStorage and is mirrored per user to the `dados_usuario` table via src/lib/nuvem-sync.js — keeps the original component untouched while syncing across devices.
 - Each discipline's calculator lives in its own component (e.g. src/components/CalcGas.jsx) and is wired in CalcExtras.jsx — keeps the 1800-line main component from growing.
+- Environment kits use a dedicated calculator component and pure kit helpers; merge into the active sector's existing material state to retain its local and cloud saving flow.
 - Bulk floor duplication uses the local storage API and a dedicated dialog; copy all source keys under independent sibling-sector IDs and enqueue cloud sync only after local writes succeed, so the original and all disciplines are preserved.
