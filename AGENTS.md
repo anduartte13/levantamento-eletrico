@@ -14,3 +14,4 @@
 - Environment kits use a dedicated calculator component and pure kit helpers; merge into the active sector's existing material state to retain its local and cloud saving flow.
 - Bulk floor duplication uses the local storage API and a dedicated dialog; copy all source keys under independent sibling-sector IDs and enqueue cloud sync only after local writes succeed, so the original and all disciplines are preserved.
 - Commercial purchase conversion uses pure helpers shared by the print view and exports; never mutate measured quantities or reconvert pre-counted bars, to prevent double rounding and losses.
+- Work/sector deletion stores snapshots in a synced local trash key for 30 days; restore and deletion commit locally before enqueueing cloud writes to preserve all disciplines on failure.

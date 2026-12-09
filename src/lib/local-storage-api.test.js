@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 
 const marcar = mock(() => {});
 mock.module("./nuvem-sync", () => ({ marcar }));
-const { duplicarPavimentos, listarSetores, lerDoSetor, obraAtual, storage } = await import("./local-storage-api.js");
+const { duplicarPavimentos, listarSetores, lerDoSetor, obraAtual, storage, excluirObra, listarObras, listarLixeira, restaurarDaLixeira, excluirDaLixeira } = await import("./local-storage-api.js");
 
 let dados;
 beforeEach(() => {
@@ -34,6 +34,74 @@ beforeEach(() => {
 });
 
 const opcoes = { quantidade: 9, inicio: 2, prefixo: "Pavimento" };
+describe("Lixeira por 30 dias", () => {
+  test("restaura setor com trechos e materiais de todas as disciplinas", () => {
+    const itens = dados.get("obra:tipo:levantamento:itens");
+    excluirObra("tipo");
+    expect(listarObras().some((o) => o.id === "tipo")).toBe(false);
+    expect(dados.has("obra:tipo:levantamento:itens")).toBe(false);
+    const registro = listarLixeira()[0];
+    expect(restaurarDaLixeira(registro.id)).toBe("tipo");
+    expect(dados.get("obra:tipo:levantamento:itens")).toBe(itens);
+    expect(lerDoSetor("tipo", "levantamento:trechosCircuito")[0].nome).toBe("Apartamento");
+    expect(listarLixeira()).toHaveLength(0);
+    expect(marcar).toHaveBeenCalledWith("obras:lixeira", "[]");
+  });
+  test("restaura obra principal com todos os setores e mantém outra obra ativa", () => {
+    excluirObra("padrao");
+    const registro = listarLixeira()[0];
+    expect(registro.obras).toHaveLength(2);
+    expect(listarObras()).toHaveLength(1);
+    restaurarDaLixeira(registro.id);
+    expect(listarSetores("padrao").map((o) => o.id)).toEqual(["padrao", "tipo"]);
+    expect(lerDoSetor("tipo", "levantamento:itens")).toHaveLength(4);
+  });
+  test("disponível até antes de 30 dias e expira exatamente no limite", () => {
+    excluirObra("tipo");
+    const registro = listarLixeira()[0];
+    expect(listarLixeira(registro.excluidoEm + 30 * 86400000 - 1)).toHaveLength(1);
+    expect(listarLixeira(registro.excluidoEm + 30 * 86400000)).toHaveLength(0);
+    expect(() => restaurarDaLixeira(registro.id)).toThrow("prazo");
+  });
+  test("exclusão definitiva impede recuperação", () => {
+    excluirObra("tipo");
+    const registro = listarLixeira()[0];
+    excluirDaLixeira(registro.id);
+    expect(listarLixeira()).toHaveLength(0);
+    expect(() => restaurarDaLixeira(registro.id)).toThrow();
+  });
+  test("setor só restaura após recuperação da obra principal", () => {
+    excluirObra("tipo");
+    const setor = listarLixeira()[0];
+    excluirObra("padrao");
+    expect(() => restaurarDaLixeira(setor.id)).toThrow("primeiro a obra");
+    const obra = listarLixeira().find((r) => r.id !== setor.id);
+    restaurarDaLixeira(obra.id);
+    restaurarDaLixeira(setor.id);
+    expect(listarSetores("padrao")).toHaveLength(2);
+  });
+  test("falha ao excluir preserva dados sem enviar mudanças parciais à nuvem", () => {
+    const antes = new Map(dados);
+    const gravar = window.localStorage.setItem;
+    let n = 0;
+    window.localStorage.setItem = (k, v) => { if (++n === 2) throw new Error("QuotaExceededError"); return gravar(k, v); };
+    expect(() => excluirObra("tipo")).toThrow("preservados");
+    expect(dados).toEqual(antes);
+    expect(marcar).not.toHaveBeenCalled();
+  });
+  test("falha ao restaurar preserva o registro e desfaz as escritas parciais", () => {
+    excluirObra("tipo");
+    const registro = listarLixeira()[0];
+    const antes = new Map(dados);
+    marcar.mockClear();
+    const gravar = window.localStorage.setItem;
+    let n = 0;
+    window.localStorage.setItem = (k, v) => { if (++n === 2) throw new Error("QuotaExceededError"); return gravar(k, v); };
+    expect(() => restaurarDaLixeira(registro.id)).toThrow("preservados");
+    expect(dados).toEqual(antes);
+    expect(marcar).not.toHaveBeenCalled();
+  });
+});
 describe("Duplicação de pavimentos", () => {
   test("replica um pavimento em nove cópias para completar dez andares, sem multiplicar o original", () => {
     const original = dados.get("obra:tipo:levantamento:itens");

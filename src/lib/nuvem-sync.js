@@ -1,7 +1,7 @@
 // Salvamento automático na nuvem: espelha as chaves do app guardadas no aparelho.
 import { supabase } from "@/integrations/supabase/client";
 
-const ehChaveApp = (k) => k === "obras:lista" || k.startsWith("levantamento:") || k.startsWith("obra:");
+const ehChaveApp = (k) => k === "obras:lista" || k === "obras:lixeira" || k.startsWith("levantamento:") || k.startsWith("obra:");
 
 let userId = null;
 const pendentes = new Map(); // chave -> valor (null = apagar)

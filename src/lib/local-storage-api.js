@@ -2,6 +2,8 @@
 // A obra "padrao" usa as chaves originais (mantém dados antigos); as demais usam prefixo.
 const LISTA = "obras:lista";
 const ATUAL = "obras:atual";
+const LIXEIRA = "obras:lixeira";
+const RETENCAO = 30 * 24 * 60 * 60 * 1000;
 
 import { marcar } from "./nuvem-sync";
 const put = (k, v) => { window.localStorage.setItem(k, v); marcar(k, v); };
@@ -158,13 +160,59 @@ export function duplicarObra(origem) {
 export function excluirObra(id) {
   const lista = lerLista();
   const alvo = lista.find((o) => o.id === id);
+  if (!alvo) throw new Error("Obra ou setor não encontrado.");
   const ids = alvo?.pai ? [id] : [id, ...lista.filter((o) => o.pai === id).map((o) => o.id)];
-  for (const x of ids) for (const k of chavesDaObra(x)) del(k);
-  const resto = lista.filter((o) => !ids.includes(o.id)).map((o) => o.id);
-  if (alvo?.pai) { salvarLista(resto); selecionarObra(alvo.pai); return; }
-  if (!resto.length) resto.push(Date.now().toString(36));
-  salvarLista(resto);
-  selecionarObra(resto[0]);
+  const s = ls();
+  const dados = ids.flatMap((x) => chavesDaObra(x).map((k) => [k, s.getItem(k)]));
+  const nome = listarObras().find((o) => o.id === id);
+  const registro = { id: window.crypto.randomUUID(), nome: alvo.pai ? nome.setor : nome.nome,
+    excluidoEm: Date.now(), obras: lista.filter((o) => ids.includes(o.id)), dados };
+  const resto = lista.filter((o) => !ids.includes(o.id));
+  if (!resto.length) resto.push({ id: window.crypto.randomUUID() });
+  transacaoLocal([[LIXEIRA, JSON.stringify([...listarLixeira(), registro])],
+    [LISTA, JSON.stringify(resto)], ...dados.map(([k]) => [k, null])]);
+  selecionarObra(alvo.pai || resto[0].id);
+}
+
+// Só enfileira o espelhamento depois de todas as escritas locais terem sucesso.
+function transacaoLocal(escritas) {
+  const s = ls();
+  const antes = escritas.map(([k]) => [k, s.getItem(k)]);
+  try {
+    for (const [k, v] of escritas) v === null ? s.removeItem(k) : s.setItem(k, v);
+  } catch {
+    for (const [k, v] of antes) v === null ? s.removeItem(k) : s.setItem(k, v);
+    throw new Error("Não foi possível salvar neste aparelho. Os dados foram preservados.");
+  }
+  for (const [k, v] of escritas) marcar(k, v);
+}
+
+export function listarLixeira(agora = Date.now()) {
+  const s = ls();
+  if (!s) return [];
+  const registros = JSON.parse(s.getItem(LIXEIRA) || "[]");
+  const validos = registros.filter((r) => agora < r.excluidoEm + RETENCAO);
+  if (validos.length !== registros.length) put(LIXEIRA, JSON.stringify(validos));
+  return validos;
+}
+
+export function restaurarDaLixeira(id) {
+  const registros = listarLixeira();
+  const registro = registros.find((r) => r.id === id);
+  if (!registro) throw new Error("O prazo de recuperação terminou ou o item não está mais na Lixeira.");
+  const lista = lerLista();
+  const alvo = registro.obras[0];
+  if (alvo.pai && !lista.some((o) => o.id === alvo.pai))
+    throw new Error("Restaure primeiro a obra principal deste setor.");
+  if (registro.obras.some((o) => lista.some((ativo) => ativo.id === o.id)))
+    throw new Error("Já existe uma obra ou setor com essa identificação. Nada foi substituído.");
+  transacaoLocal([...registro.dados, [LISTA, JSON.stringify([...lista, ...registro.obras])],
+    [LIXEIRA, JSON.stringify(registros.filter((r) => r.id !== id))]]);
+  return alvo.id;
+}
+
+export function excluirDaLixeira(id) {
+  put(LIXEIRA, JSON.stringify(listarLixeira().filter((r) => r.id !== id)));
 }
 
 export const storage = {

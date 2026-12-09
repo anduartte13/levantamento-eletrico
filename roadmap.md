@@ -4,6 +4,11 @@
 - [x] Verificar multiplicação, consolidação, salvamento e telas mobile/desktop.
 
 # Arredondamento comercial
-- [ ] Converter embalagens sem alterar medidas ou reaplicar perdas em barras calculadas.
-- [ ] Incluir opção na impressão e colunas de compra/embalagem no PDF e Excel.
-- [ ] Verificar cálculos e downloads no computador e celular.
+- [x] Converter embalagens sem alterar medidas ou reaplicar perdas em barras calculadas.
+- [x] Incluir opção na impressão e colunas de compra/embalagem no PDF e Excel.
+- [x] Verificar cálculos e downloads no computador e celular.
+
+# Lixeira de obras e setores
+- [x] Preservar dados por 30 dias e restaurar obras com seus setores e disciplinas.
+- [x] Integrar Lixeira ao menu e espelhamento na nuvem.
+- [x] Testar recuperação, prazo, falhas de armazenamento e uso no computador/celular.

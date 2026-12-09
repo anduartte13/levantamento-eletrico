@@ -3,10 +3,12 @@ import { Plus, Copy, Trash2, Layers, Pencil, MoreVertical, LogOut } from "lucide
 import { listarObras, obraAtual, selecionarObra, criarObra, duplicarObra, excluirObra, listarSetores, criarSetor, renomearSetor } from "@/lib/local-storage-api";
 import { Button } from "@/components/ui/button";
 import DuplicadorPavimentos from "./DuplicadorPavimentos";
+import LixeiraObras from "./LixeiraObras";
 
 export default function SeletorObras({ atual, onTrocar, status, email, onSair }) {
   const [obras, setObras] = useState(() => listarObras());
   const [duplicando, setDuplicando] = useState(false);
+  const [lixeiraAberta, setLixeiraAberta] = useState(false);
   const [aviso, setAviso] = useState("");
   const menuRef = useRef(null);
   const recarregar = () => setObras(listarObras());
@@ -20,6 +22,12 @@ export default function SeletorObras({ atual, onTrocar, status, email, onSair })
   const setores = listarSetores(atual);
   const trocar = (id) => { selecionarObra(id); onTrocar(id); recarregar(); };
   const acao = (f) => () => { fechar(); f(); };
+  const remover = (id) => {
+    try {
+      excluirObra(id); onTrocar(obraAtual()); recarregar();
+      setAviso("Enviado à Lixeira. Você pode restaurar por 30 dias no menu de opções.");
+    } catch (e) { setAviso(e instanceof Error ? e.message : "Não foi possível excluir."); }
+  };
 
   return (
     <div className="no-print" style={{ background: "#2A2E33", color: "#F5F5F2", padding: "8px 14px", display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", fontSize: 13 }}>
@@ -49,21 +57,23 @@ export default function SeletorObras({ atual, onTrocar, status, email, onSair })
                 const nome = window.prompt("Novo nome do setor:", atualObj.setor);
                 if (nome && nome.trim()) { renomearSetor(atual, nome.trim()); recarregar(); }
               })}><Pencil size={16} aria-hidden="true" /> Renomear setor</button>
-              <button style={item} onClick={acao(() => {
-                if (!window.confirm(`Excluir o setor "${atualObj.setor}" e seus itens?`)) return;
-                excluirObra(atual); onTrocar(obraAtual()); recarregar();
-              })}><Trash2 size={16} aria-hidden="true" /> Excluir setor</button>
+              <Button variant="ghost" style={item} onClick={acao(() => {
+                if (!window.confirm(`Enviar o setor "${atualObj.setor}" e seus itens à Lixeira por 30 dias?`)) return;
+                remover(atual);
+              })}><Trash2 size={16} aria-hidden="true" /> Excluir setor</Button>
             </>
           )}
-          <button style={{ ...item, color: "#F2A5A5" }} onClick={acao(() => {
+          <Button variant="ghost" style={item} onClick={acao(() => {
             const nome = obras.find((o) => o.id === paiId)?.nome || "esta obra";
-            if (!window.confirm(`Excluir "${nome}", todos os seus setores e itens? Isso não pode ser desfeito.`)) return;
-            excluirObra(paiId); onTrocar(obraAtual()); recarregar();
-          })}><Trash2 size={16} aria-hidden="true" /> Excluir obra</button>
+            if (!window.confirm(`Enviar "${nome}", todos os seus setores e itens à Lixeira por 30 dias?`)) return;
+            remover(paiId);
+          })}><Trash2 size={16} aria-hidden="true" /> Excluir obra</Button>
+          <Button variant="ghost" style={item} onClick={acao(() => setLixeiraAberta(true))}><Trash2 size={16} aria-hidden="true" /> Lixeira</Button>
           {onSair && <button style={{ ...item, borderTop: "1px solid #4A4F54" }} onClick={acao(onSair)}><LogOut size={16} aria-hidden="true" /> Sair</button>}
         </div>
       </details>
       {aviso && <p role="status" className="w-full rounded border border-border bg-background p-2 text-sm text-foreground">{aviso}</p>}
+      {lixeiraAberta && <LixeiraObras onFechar={() => setLixeiraAberta(false)} onRestaurar={() => recarregar()} />}
       {duplicando && atualObj && <DuplicadorPavimentos origem={atualObj} onFechar={() => setDuplicando(false)} onConcluir={(novos) => {
         recarregar();
         setDuplicando(false);
