@@ -16,3 +16,4 @@
 - Commercial purchase conversion uses pure helpers shared by the print view and exports; never mutate measured quantities or reconvert pre-counted bars, to prevent double rounding and losses.
 - Work/sector deletion stores snapshots in a synced local trash key for 30 days; restore and deletion commit locally before enqueueing cloud writes to preserve all disciplines on failure.
 - Company settings use a dedicated dialog and shared identity helpers under a user-synced global key; keep them outside sector data so switching or deleting works cannot change report identity.
+- Budget prices use a user-synced global catalog keyed by material name and unit; shared pure helpers price purchase quantities once and distinguish unit from package prices to avoid double conversion.

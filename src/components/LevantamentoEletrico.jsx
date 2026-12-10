@@ -7,6 +7,9 @@ import CalcExtras, { Cabecalho } from "./CalcExtras";
 import DerivacoesIso from "./DerivacoesIso";
 import { compararItens, OPCOES_PERDA, gerarPDF, gerarExcel } from "@/lib/exportar";
 import { textoCompra } from "@/lib/compra-comercial";
+import { calcularCusto, chavePreco, moeda, resumirOrcamento } from "@/lib/orcamento";
+import { lerPrecos, salvarPrecos } from "@/lib/precos-storage";
+import PrecoMaterial from "./PrecoMaterial";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import {
@@ -467,6 +470,16 @@ export default function LevantamentoEletrico() {
   const [perda, setPerda] = useState(0);
   const [comercial, setComercial] = useState(false);
   const [caixaFixadores, setCaixaFixadores] = useState(100);
+  const [orcamento, setOrcamento] = useState(false);
+  const [precos, setPrecos] = useState({});
+  const [erroPreco, setErroPreco] = useState("");
+  useEffect(() => { setPrecos(lerPrecos()); }, []);
+  const atualizarPreco = (item, registro) => {
+    if (registro.valor !== "" && (!Number.isFinite(Number(registro.valor)) || Number(registro.valor) < 0)) return;
+    const novos = { ...precos, [chavePreco(item)]: registro };
+    try { salvarPrecos(novos); setPrecos(novos); setErroPreco(""); }
+    catch (e) { setErroPreco(e.message); }
+  };
   const [mostrarRegras, setMostrarRegras] = useState(false);
   const [formCircuito, setFormCircuito] = useState({ tipo: "mono", bitola: "2,5", finalidade: "forca", cabosPorFase: "1" });
   const [formInfra, setFormInfra] = useState({ tipo: "eletroduto", dimensao: '3/4"', barraRoscada: "nao" });
@@ -1668,6 +1681,7 @@ export default function LevantamentoEletrico() {
               : categorias.map((c) => ({ titulo: c, itens: filtra(itensCombinados.filter((i) => i.categoria === c)) }));
           }
           const visiveis = grupos.filter((g) => g.itens.length > 0);
+          const resumo = resumirOrcamento(visiveis, precos, perda, comercial, caixaFixadores);
           const subtitulo = `${escopoImpressao === "obra" ? "Obra completa — " : ""}${tipoImpressao === "geral" ? "Lista geral" : "Lista por categoria"}`;
           const opt = (ativo) => ({ background: ativo ? "var(--ink)" : "transparent", color: ativo ? "#F5F5F2" : "var(--ink)", border: "1px solid var(--ink)", borderRadius: 3, padding: "7px 12px", fontSize: 13 });
           return (
@@ -1689,6 +1703,10 @@ export default function LevantamentoEletrico() {
                     linhas.push("");
                   }
                   if (!visiveis.length) linhas.push("Nenhum item.");
+                  if (orcamento) {
+                    linhas.push(`*Total estimado: ${moeda(resumo.total)}*`);
+                    if (resumo.semPreco) linhas.push(`${resumo.semPreco} item(ns) sem preço — total parcial.`);
+                  }
                   window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join("\n"))}`, "_blank");
                 }} style={{ marginLeft: "auto", background: "#25D366", color: "#0B2A17", border: "none", borderRadius: 3, padding: "9px 14px", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
                   <Send size={16} /> Enviar no WhatsApp
@@ -1707,13 +1725,23 @@ export default function LevantamentoEletrico() {
                     <option value={50}>50 un</option><option value={100}>100 un</option>
                   </select>
                 </label>}
-                <Button onClick={() => gerarPDF({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores, empresa })}>
+                <label className="flex items-center gap-2 text-sm">
+                  <Switch checked={orcamento} onCheckedChange={setOrcamento} aria-label="Incluir orçamento financeiro" />
+                  Incluir orçamento financeiro
+                </label>
+                <Button onClick={() => gerarPDF({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores, empresa, orcamento, precos })}>
                   <Printer size={16} /> Baixar PDF
                 </Button>
-                <Button variant="outline" onClick={() => gerarExcel({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores, empresa })}>
+                <Button variant="outline" onClick={() => gerarExcel({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores, empresa, orcamento, precos })}>
                   <Download size={16} /> Baixar Excel
                 </Button>
               </div>
+              {erroPreco && <p role="alert" className="mb-3 text-destructive">{erroPreco}</p>}
+              {orcamento && <div className="mb-4 border-y border-border py-3" role="status">
+                <div className="text-sm text-muted-foreground">Valor total estimado{resumo.semPreco ? " (parcial)" : ""}</div>
+                <div className="text-2xl font-semibold text-foreground">{moeda(resumo.total)}</div>
+                {resumo.semPreco > 0 && <div className="text-sm text-muted-foreground">{resumo.semPreco} item(ns) sem preço</div>}
+              </div>}
               <div style={{ background: "white", border: "1px solid #ddd", padding: 20 }}>
                 <h2 style={{ margin: "0 0 2px", fontSize: 18 }}>{obra || "Levantamento de material elétrico"}</h2>
                 <div style={{ fontSize: 12, color: "#666", marginBottom: 14 }}>
@@ -1728,6 +1756,7 @@ export default function LevantamentoEletrico() {
                       <thead><tr className="border-b border-border text-left text-xs text-muted-foreground">
                         <th className="py-2" aria-label="Status" /><th className="py-2">Descrição</th>
                         <th className="px-2 py-2 text-right">Qtd medida</th><th className="py-2 text-right">Qtd compra{comercial ? " / Embalagem" : ""}</th>
+                        {orcamento && <><th className="px-2 py-2 text-right">Preço unitário</th><th className="px-2 py-2 text-right">Subtotal</th></>}
                       </tr></thead>
                       <tbody>
                         {g.itens.map((i, idx) => (
@@ -1736,6 +1765,8 @@ export default function LevantamentoEletrico() {
                             <td style={{ padding: "4px 0" }}>{i.nome}</td>
                             <td className="px-2 py-1 text-right whitespace-nowrap">{String(i.quantidade).replace(".", ",")} {i.unidade}</td>
                             <td className="py-1 text-right min-w-32">{textoCompra(i, perda, comercial, caixaFixadores)}</td>
+                            {orcamento && <><td className="px-2"><PrecoMaterial item={i} registro={precos[chavePreco(i)]} comercial={comercial} caixaFixadores={caixaFixadores} onChange={(registro) => atualizarPreco(i, registro)} /></td>
+                              <td className="px-2 text-right whitespace-nowrap">{calcularCusto(i, precos, perda, comercial, caixaFixadores).subtotal === null ? "—" : moeda(calcularCusto(i, precos, perda, comercial, caixaFixadores).subtotal)}</td></>}
                           </tr>
                         ))}
                       </tbody>
