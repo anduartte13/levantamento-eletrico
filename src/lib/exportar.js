@@ -1,5 +1,7 @@
 // Ordenação, margem de perda e exportações (PDF / Excel)
 import { calcularCompra } from "./compra-comercial.js";
+import { nomeEmpresa, detalhesEmpresa } from "./empresa.js";
+import logoPadrao from "../assets/logo-watts.jpg.asset.json";
 
 const RE_CABO = /^Cabo flexível\s+([\d.,]+)mm²\s+—\s+(.+)$/i;
 
@@ -53,17 +55,27 @@ export function qtdCompra(item, perda) {
 const fmt = (n) => String(n).replace(".", ",");
 const nomeArquivo = (obra, ext) => `${(obra || "levantamento").replace(/[^\w\-]+/g, "-")}.${ext}`;
 
-export async function gerarPDF({ obra, subtitulo, grupos, perda, comercial = false, caixaFixadores = 100 }) {
+export async function gerarPDF({ obra, subtitulo, grupos, perda, comercial = false, caixaFixadores = 100, empresa = {} }) {
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
   const doc = new jsPDF();
-  doc.setFontSize(14);
-  doc.text("Eletron Watts Construções", 14, 15);
-  doc.setFontSize(11);
-  doc.text(obra || "Levantamento de materiais", 14, 22);
-  doc.setFontSize(9);
-  doc.text(`${subtitulo} · ${new Date().toLocaleDateString("pt-BR")}${perda ? ` · Perda ${perda}%` : ""}`, 14, 28);
-  let y = 33;
+  try {
+    const imagem = new Image(); imagem.src = empresa.logo || logoPadrao.url; await imagem.decode();
+    const escala = Math.min(24 / imagem.width, 24 / imagem.height);
+    doc.addImage(imagem, empresa.logo ? "PNG" : "JPEG", 172, 12, imagem.width * escala, imagem.height * escala);
+  } catch { /* O relatório continua disponível quando a imagem não puder ser carregada. */ }
+  let y = 15;
+  const escrever = (texto, tamanho, largura) => {
+    doc.setFontSize(tamanho);
+    const linhas = doc.splitTextToSize(texto, largura);
+    doc.text(linhas, 14, y); y += linhas.length * tamanho * 0.42 + 2;
+  };
+  escrever(nomeEmpresa(empresa), 14, 150);
+  for (const linha of detalhesEmpresa(empresa)) escrever(linha, 9, 150);
+  y = Math.max(y, 39);
+  escrever(obra || "Levantamento de materiais", 11, 180);
+  escrever(`${subtitulo} · ${new Date().toLocaleDateString("pt-BR")}${perda ? ` · Perda ${perda}%` : ""}`, 9, 180);
+  y += 3;
   for (const g of grupos) {
     autoTable(doc, {
       startY: y,
@@ -82,10 +94,11 @@ export async function gerarPDF({ obra, subtitulo, grupos, perda, comercial = fal
   doc.save(nomeArquivo(obra, "pdf"));
 }
 
-export async function gerarExcel({ obra, subtitulo, grupos, perda, comercial = false, caixaFixadores = 100 }) {
+export async function gerarExcel({ obra, subtitulo, grupos, perda, comercial = false, caixaFixadores = 100, empresa = {} }) {
   const XLSX = await import("xlsx");
   const linhas = [
-    ["Eletron Watts Construções"],
+    [nomeEmpresa(empresa)],
+    ...detalhesEmpresa(empresa).map((linha) => [linha]),
     [obra || "Levantamento de materiais"],
     [`${subtitulo} · ${new Date().toLocaleDateString("pt-BR")} · Perda ${perda}%`],
     [],

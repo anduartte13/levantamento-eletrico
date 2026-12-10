@@ -1,14 +1,16 @@
 import { useState, useRef } from "react";
-import { Plus, Copy, Trash2, Layers, Pencil, MoreVertical, LogOut } from "lucide-react";
+import { Plus, Copy, Trash2, Layers, Pencil, MoreVertical, LogOut, Building2 } from "lucide-react";
 import { listarObras, obraAtual, selecionarObra, criarObra, duplicarObra, excluirObra, listarSetores, criarSetor, renomearSetor } from "@/lib/local-storage-api";
 import { Button } from "@/components/ui/button";
 import DuplicadorPavimentos from "./DuplicadorPavimentos";
 import LixeiraObras from "./LixeiraObras";
+import ConfiguracoesEmpresa from "./ConfiguracoesEmpresa";
 
 export default function SeletorObras({ atual, onTrocar, status, email, onSair }) {
   const [obras, setObras] = useState(() => listarObras());
   const [duplicando, setDuplicando] = useState(false);
   const [lixeiraAberta, setLixeiraAberta] = useState(false);
+  const [empresaAberta, setEmpresaAberta] = useState(false);
   const [aviso, setAviso] = useState("");
   const menuRef = useRef(null);
   const recarregar = () => setObras(listarObras());
@@ -69,11 +71,13 @@ export default function SeletorObras({ atual, onTrocar, status, email, onSair })
             remover(paiId);
           })}><Trash2 size={16} aria-hidden="true" /> Excluir obra</Button>
           <Button variant="ghost" style={item} onClick={acao(() => setLixeiraAberta(true))}><Trash2 size={16} aria-hidden="true" /> Lixeira</Button>
+          <Button variant="ghost" className="w-full justify-start rounded-none text-primary-foreground" onClick={acao(() => setEmpresaAberta(true))}><Building2 aria-hidden="true" /> Dados da empresa</Button>
           {onSair && <button style={{ ...item, borderTop: "1px solid #4A4F54" }} onClick={acao(onSair)}><LogOut size={16} aria-hidden="true" /> Sair</button>}
         </div>
       </details>
       {aviso && <p role="status" className="w-full rounded border border-border bg-background p-2 text-sm text-foreground">{aviso}</p>}
       {lixeiraAberta && <LixeiraObras onFechar={() => setLixeiraAberta(false)} onRestaurar={() => recarregar()} />}
+      {empresaAberta && <ConfiguracoesEmpresa onFechar={() => setEmpresaAberta(false)} onSalvar={() => setAviso("Dados da empresa salvos neste aparelho. Sincronização automática em andamento.")} />}
       {duplicando && atualObj && <DuplicadorPavimentos origem={atualObj} onFechar={() => setDuplicando(false)} onConcluir={(novos) => {
         recarregar();
         setDuplicando(false);

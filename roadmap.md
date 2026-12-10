@@ -12,3 +12,8 @@
 - [x] Preservar dados por 30 dias e restaurar obras com seus setores e disciplinas.
 - [x] Integrar Lixeira ao menu e espelhamento na nuvem.
 - [x] Testar recuperação, prazo, falhas de armazenamento e uso no computador/celular.
+
+# Personalização da empresa
+- [x] Configurar dados e logotipo pelo menu, com identidade padrão quando vazia.
+- [x] Aplicar identidade no cabeçalho, PDF, Excel e WhatsApp com salvamento por conta.
+- [x] Verificar persistência, relatórios e telas no computador e celular.

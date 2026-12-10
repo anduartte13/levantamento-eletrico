@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import logoAsset from "@/assets/logo-watts.jpg.asset.json";
+import { lerEmpresa, nomeEmpresa, detalhesEmpresa } from "@/lib/empresa";
 import { storage, listarSetores, obraAtual, lerDoSetor } from "@/lib/local-storage-api";
 import { somarKitAoLevantamento } from "@/lib/kits-ambientes";
 import CalcExtras, { Cabecalho } from "./CalcExtras";
@@ -438,6 +439,12 @@ function agruparGeral(itens) {
 }
 
 export default function LevantamentoEletrico() {
+  const [empresa, setEmpresa] = useState({});
+  useEffect(() => {
+    const atualizar = () => setEmpresa(lerEmpresa());
+    atualizar(); window.addEventListener("empresa-atualizada", atualizar);
+    return () => window.removeEventListener("empresa-atualizada", atualizar);
+  }, []);
   const [obra, setObra] = useState("");
   const [itensManual, setItensManual] = useState([]);
   const [trechosCircuito, setTrechosCircuito] = useState([]);
@@ -1027,8 +1034,11 @@ export default function LevantamentoEletrico() {
 
       <div style={{ maxWidth: 760, margin: "0 auto", padding: "24px 20px 0" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
-          <img src={logoAsset.url} alt="Logo Eletron Watts Construções" style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 6 }} />
-          <div style={{ fontWeight: 700, fontSize: 16 }}>Eletron Watts Construções</div>
+          <img src={empresa.logo || logoAsset.url} alt={`Logo ${nomeEmpresa(empresa)}`} className="h-16 w-16 shrink-0 rounded object-contain" />
+          <div className="min-w-0 break-words">
+            <div className="text-base font-bold">{nomeEmpresa(empresa)}</div>
+            {detalhesEmpresa(empresa).map((linha) => <div key={linha} className="text-xs text-muted-foreground">{linha}</div>)}
+          </div>
         </div>
         <h1 style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: 22, fontWeight: 600, margin: "0 0 4px" }}>
           Levantamento de material elétrico
@@ -1672,7 +1682,7 @@ export default function LevantamentoEletrico() {
                   <input type="checkbox" checked={soPendentes} onChange={(e) => setSoPendentes(e.target.checked)} /> Só o que falta comprar
                 </label>
                 <button onClick={() => {
-                  const linhas = ["*Eletron Watts Construções*", `*${obra || "Levantamento de material elétrico"}*`, `${subtitulo}${soPendentes ? " — falta comprar" : ""}`, ""];
+                  const linhas = [`*${nomeEmpresa(empresa)}*`, ...detalhesEmpresa(empresa), `*${obra || "Levantamento de material elétrico"}*`, `${subtitulo}${soPendentes ? " — falta comprar" : ""}`, ""];
                   for (const g of visiveis) {
                     linhas.push(`*${g.titulo}*`);
                     for (const i of g.itens) linhas.push(`${i.adquirido ? "✅" : "⬜"} ${i.nome} — ${String(i.quantidade).replace(".", ",")} ${i.unidade}`);
@@ -1697,10 +1707,10 @@ export default function LevantamentoEletrico() {
                     <option value={50}>50 un</option><option value={100}>100 un</option>
                   </select>
                 </label>}
-                <Button onClick={() => gerarPDF({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores })}>
+                <Button onClick={() => gerarPDF({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores, empresa })}>
                   <Printer size={16} /> Baixar PDF
                 </Button>
-                <Button variant="outline" onClick={() => gerarExcel({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores })}>
+                <Button variant="outline" onClick={() => gerarExcel({ obra, subtitulo, grupos: visiveis, perda, comercial, caixaFixadores, empresa })}>
                   <Download size={16} /> Baixar Excel
                 </Button>
               </div>
